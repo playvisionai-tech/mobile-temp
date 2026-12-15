@@ -4,15 +4,19 @@
 > who owns what: the company Skill [Onboard Repository on Relay](https://playvisionai.atlassian.net/wiki/pages/viewpage.action?pageId=251658244).
 > This page: only what an app made from this template needs.
 
-Relay can build one APK per test environment, with that environment's backend URL baked in as
-`EXPO_PUBLIC_API_URL` (`env.ts`). An app made from this template isn't ready for it yet.
+**Today only pvai-mobile can get APKs from Relay.** A new mobile app, including one made from this
+template, needs a small Relay change first: its own build-report identity, and Relay accepting it.
+Ask the Relay owners for that before you start.
+
+With that change and the files below in place, Relay can build one APK per test environment, with
+that environment's backend URL baked in as `EXPO_PUBLIC_API_URL` (`env.ts`).
 
 ## Before the first Start
 
-1. The Relay owners add the new app to the repositories whose Android build reports Relay
-   trusts.
+1. Ask the Relay owners for the Relay change above, and wait until it is live.
 2. Add `.github/workflows/dispatch-android.yml`, the build job it calls (pvai-mobile's
    `dispatch-android.yml` and `android-build.yml` are the example) and an artifact-only
-   `.relay/environment.yaml`, as the Skill's [Mobile apps: out of scope by design](https://playvisionai.atlassian.net/wiki/spaces/PH/pages/251658244/Onboard+Repository+on+Relay#Mobile-apps:-out-of-scope-by-design) lists. The
-   workflow file is read from `master`, this template's default branch, and the build must check
-   out the commit Relay passes as `inputs.sha`.
+   `.relay/environment.yaml`. The "Mobile apps" section of the
+   [Skill](https://playvisionai.atlassian.net/wiki/pages/viewpage.action?pageId=251658244) lists
+   what the Relay file and the workflow need. The workflow file is read from `master`, this
+   template's default branch, and the build must check out the commit Relay passes as `inputs.sha`.

@@ -164,6 +164,7 @@ rollback. Read it before proposing, not after approval.
 
 ## Relay test environments
 
-An Android app made from this template can get a per-environment APK from Relay, built against a
-backend running on Relay. It is not ready out of the box: read [docs/relay.md](docs/relay.md) and use
-the company Skill "Onboard Repository on Relay" (`onboard-repository-on-relay`). iOS is not on Relay.
+Today only pvai-mobile can get APKs from Relay. A new mobile app needs a small Relay change first
+(its own build-report identity, and Relay accepting it): ask the Relay owners. Then read
+[docs/relay.md](docs/relay.md) and use the company Skill "Onboard Repository on Relay"
+(`onboard-repository-on-relay`). iOS is not on Relay.
