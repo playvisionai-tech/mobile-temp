@@ -161,3 +161,10 @@ rollback. Read it before proposing, not after approval.
 - README.md "Running the app" — dev build, prebuild, environments.
   This app cannot run in Expo Go; `pnpm start` alone is not enough on a
   fresh clone.
+
+## Relay test environments
+
+Today only pvai-mobile can get APKs from Relay. A new mobile app needs a small Relay change first
+(its own build-report identity, and Relay accepting it): ask the Relay owners. Then read
+[docs/relay.md](docs/relay.md) and use the company Skill "Onboard Repository on Relay"
+(`onboard-repository-on-relay`). iOS is not on Relay.
