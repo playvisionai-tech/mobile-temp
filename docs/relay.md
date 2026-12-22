@@ -41,8 +41,9 @@ The build never gets `id-token`; only Relay's report job does.
    `artifact:` repo.
 3. Relay owners add the repo to Relay's GitHub tokens (dispatch, verification and reading
    `.relay/environment.yaml`: actions write + contents read; VM clone: contents read).
-4. The repo can use an Android self-hosted runner (labels `self-hosted, linux, android`), and has
-   GitHub-hosted minutes for Relay's report job.
+4. The build runs on YOUR runner: replace `runs-on` in `android-build.yml` with your own runner
+   label, and set the same labels as `runner:` (a JSON array) in `dispatch-android.yml`. Relay's jobs
+   run on GitHub-hosted machines, so the repo also needs GitHub-hosted minutes.
 5. The org Actions policy allows `playvisionai-tech/relay` workflows (org admin).
 6. Optional Slack post: secret `SLACK_BOT_TOKEN` and variable `SLACK_BUILDS_CHANNEL` in the app repo.
 7. Required: repository variable `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`; the sample build stops without it.

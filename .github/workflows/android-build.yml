@@ -45,7 +45,9 @@ permissions:
 jobs:
   build:
     name: Build apk
-    # An Android self-hosted runner the repository can use.
+    # YOUR runner: the build runs on your own Android runner. Replace runs-on with your runner's
+    # labels (and set the same labels as `runner:` in dispatch-android.yml). Relay's jobs run on
+    # GitHub-hosted machines; Relay provides no Android runner.
     runs-on: [self-hosted, linux, android]
     defaults:
       run:
