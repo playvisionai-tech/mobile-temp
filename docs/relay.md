@@ -4,19 +4,46 @@
 > who owns what: the company Skill [Onboard Repository on Relay](https://playvisionai.atlassian.net/wiki/pages/viewpage.action?pageId=251658244).
 > This page: only what an app made from this template needs.
 
-**Today only pvai-mobile can get APKs from Relay.** A new mobile app, including one made from this
-template, needs a small Relay change first: its own build-report identity, and Relay accepting it.
-Ask the Relay owners for that before you start.
+**Relay builds APKs for PRIVATE apps only.** Relay's validate and report workflows live in the
+private `playvisionai-tech/relay` repository, and a public repository cannot call them.
+This template is a public fork, so **this repository itself does not build on Relay**; it only
+carries the files below for apps to copy.
 
-With that change and the files below in place, Relay can build one APK per test environment, with
-that environment's backend URL baked in as `EXPO_PUBLIC_API_URL` (`env.ts`).
+Relay builds one APK per test environment, with that environment's backend URL baked in as
+`EXPO_PUBLIC_API_URL` (`env.ts`).
 
-## Before the first Start
+## The files
 
-1. Ask the Relay owners for the Relay change above, and wait until it is live.
-2. Add `.github/workflows/dispatch-android.yml`, the build job it calls (pvai-mobile's
-   `dispatch-android.yml` and `android-build.yml` are the example) and an artifact-only
-   `.relay/environment.yaml`. The "Mobile apps" section of the
-   [Skill](https://playvisionai.atlassian.net/wiki/pages/viewpage.action?pageId=251658244) lists
-   what the Relay file and the workflow need. The workflow file is read from `master`, this
-   template's default branch, and the build must check out the commit Relay passes as `inputs.sha`.
+- `.github/workflows/dispatch-android.yml`: the Relay entry point. Keep it as it is: Relay looks
+  for this exact path and its `relay-build <buildRecordId>` run name. It calls Relay's
+  `android-validate.yml`, then your build, then Relay's `android-report.yml`.
+- `.github/workflows/android-build.yml`: your build (sample here). It must meet the build contract.
+- `.relay/environment.yaml`: artifact-only; replace `my-backend` with your backend's Relay name.
+
+## Build contract
+
+A `workflow_call` workflow that:
+- takes inputs `sha`, `apiUrl`, `artifactName` (and optional boolean `e2eSignIn`);
+- checks out `inputs.sha` and fails if `HEAD` differs;
+- bakes `apiUrl` in as `EXPO_PUBLIC_API_URL`;
+- uploads the APK as artifact `artifactName` (Relay passes `relay-apk-<buildRecordId>`);
+- outputs `artifact-name`, `artifact-id`, `artifact-digest`, `file-name`, `file-sha256`,
+  `source-sha`. A missing `file-sha256` makes the report a failure.
+
+The build never gets `id-token`; only Relay's report job does.
+
+## Onboarding a new app
+
+1. Create the app with this repository's **Use this template** button and choose **Private**.
+   Never fork this repository: a fork stays public and can never build on Relay.
+   (Any private app in playvisionai-tech that meets the build contract works too.)
+2. Relay owners add a registry row for the repo: its GitHub repo id, default branch and the
+   `artifact:` repo.
+3. Relay owners add the repo to Relay's GitHub tokens (dispatch/verification: actions write;
+   VM clone: contents read).
+4. The repo can use an Android self-hosted runner (labels `self-hosted, linux, android`), and has
+   GitHub-hosted minutes for Relay's report job.
+5. The org Actions policy allows `playvisionai-tech/relay` workflows (org admin).
+6. Optional Slack post: secret `SLACK_BOT_TOKEN` and variable `SLACK_BUILDS_CHANNEL` in the app repo.
+
+No Terraform, Helm or Relay code change is needed per app.

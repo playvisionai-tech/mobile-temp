@@ -1,0 +1,12 @@
+# .relay/environment.yaml (format v2, relay docs/relay-v2/interfaces.md). Artifact-only: nothing
+# runs on the VM for this repository. After the backend below is Ready, Relay dispatches this
+# repository's dispatch-android.yml with its standard inputs plus apiUrl, verifies the artifact
+# relay-apk-<buildRecordId> on that run, and puts the APK link on the Ready note.
+# Replace `my-backend` with your backend's Relay repository name (its registry row).
+version: 2
+depends_on:
+  my-backend: {}
+artifact:
+  workflow: dispatch-android.yml
+  inputs: {apiUrl: '${my-backend.PUBLIC_URL}'}
+  verify: {kind: apk}
