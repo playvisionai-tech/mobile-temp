@@ -1,0 +1,117 @@
+# Relay entry point: builds one APK for one Relay environment (its backend URL baked in) with
+# the shared android-build.yml recipe. Validate, Slack and the report to Relay are Relay's own
+# reusable workflows (playvisionai-tech/relay, TARS-840). Relay re-verifies the run and
+# artifact via the GitHub API, so the file path, run-name and artifact name are a contract.
+# Optional: secret SLACK_BOT_TOKEN + variable SLACK_BUILDS_CHANNEL (Slack post).
+
+name: Dispatch / Android Build (Relay)
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Requesting application repository — must be this repository
+        required: true
+        type: string
+      sha:
+        description: Requested application commit SHA (40 hex) — data only
+        required: true
+        type: string
+      profile:
+        description: 'Build profile, e.g. standard-mobile'
+        required: true
+        type: string
+      recipeVersion:
+        description: Relay build recipe/contract version — echoed back in the callback
+        required: true
+        type: string
+      requestId:
+        description: Relay request id (Jira key) — correlated by the callback
+        required: true
+        type: string
+      generation:
+        description: 'Relay generation number, as a string — correlated by the callback'
+        required: true
+        type: string
+      buildRecordId:
+        description: 'Relay android BuildRecord id — the run-name, artifact name and callback correlation key'
+        required: true
+        type: string
+      apiUrl:
+        description: "The environment's stable backend URL (https://...) baked in as EXPO_PUBLIC_API_URL"
+        required: true
+        type: string
+      e2eSignIn:
+        description: Sets EXPO_PUBLIC_E2E_SIGN_IN for apps that implement a guarded development sign-in screen (the template does not)
+        required: false
+        type: boolean
+        default: false
+
+# Relay looks runs up by this name.
+run-name: relay-build ${{ inputs.buildRecordId }}
+
+concurrency:
+  group: relay-android-${{ inputs.requestId }}-${{ inputs.generation }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  validate:
+    uses: playvisionai-tech/relay/.github/workflows/android-validate.yml@main
+    with:
+      repository: ${{ inputs.repository }}
+      sha: ${{ inputs.sha }}
+      profile: ${{ inputs.profile }}
+      recipeVersion: ${{ inputs.recipeVersion }}
+      requestId: ${{ inputs.requestId }}
+      generation: ${{ inputs.generation }}
+      buildRecordId: ${{ inputs.buildRecordId }}
+      apiUrl: ${{ inputs.apiUrl }}
+      # YOUR runner: replace with your own runner labels as a JSON array, the same runner as
+      # runs-on in android-build.yml, e.g. '["self-hosted","linux","android"]'. Relay's validate job
+      # runs on it too; only Relay's report jobs run on GitHub-hosted machines. This placeholder is
+      # not JSON, so a run fails at once until it is set.
+      runner: 'SET-ME your runner labels as a JSON array'
+
+  # The commit being built never runs with id-token permission.
+  build:
+    name: Build APK
+    needs: validate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/android-build.yml
+    with:
+      sha: ${{ inputs.sha }}
+      apiUrl: ${{ inputs.apiUrl }}
+      e2eSignIn: ${{ inputs.e2eSignIn }}
+      artifactName: relay-apk-${{ inputs.buildRecordId }}
+    # No secrets passed: the build reads its signing secrets from its own environment, if any.
+
+  # always(): a failed or skipped build must still be reported.
+  report:
+    needs: [validate, build]
+    if: ${{ always() }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: playvisionai-tech/relay/.github/workflows/android-report.yml@main
+    with:
+      sha: ${{ inputs.sha }}
+      profile: ${{ inputs.profile }}
+      recipeVersion: ${{ inputs.recipeVersion }}
+      requestId: ${{ inputs.requestId }}
+      generation: ${{ inputs.generation }}
+      buildRecordId: ${{ inputs.buildRecordId }}
+      apiUrl: ${{ inputs.apiUrl }}
+      validate-result: ${{ needs.validate.result }}
+      build-result: ${{ needs.build.result }}
+      artifact-id: ${{ needs.build.outputs.artifact-id }}
+      artifact-digest: ${{ needs.build.outputs.artifact-digest }}
+      file-name: ${{ needs.build.outputs.file-name }}
+      file-sha256: ${{ needs.build.outputs.file-sha256 }}
+      source-sha: ${{ needs.build.outputs.source-sha }}
+      slack-channel: ${{ vars.SLACK_BUILDS_CHANNEL }}
+    secrets:
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

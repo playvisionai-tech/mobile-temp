@@ -1,0 +1,139 @@
+# Sample Relay build job (the build contract, docs/relay.md). dispatch-android.yml calls it as
+# ./.github/workflows/android-build.yml, so it runs from the default branch and builds the
+# commit Relay passes as `sha`. This is the only part an app owns; change the build steps
+# freely as long as the inputs and outputs stay the same.
+
+name: Android Build (Relay build contract)
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: 40-hex commit to build
+        type: string
+        required: true
+      apiUrl:
+        description: Backend URL baked in as EXPO_PUBLIC_API_URL
+        type: string
+        required: true
+      artifactName:
+        description: Artifact name (relay-apk-<buildRecordId>)
+        type: string
+        required: true
+      e2eSignIn:
+        description: Enable the app's guarded development sign-in path
+        type: boolean
+        required: false
+        default: false
+    outputs:
+      artifact-name:
+        value: ${{ jobs.build.outputs.artifact-name }}
+      artifact-id:
+        value: ${{ jobs.build.outputs.artifact-id }}
+      artifact-digest:
+        value: ${{ jobs.build.outputs.artifact-digest }}
+      file-name:
+        value: ${{ jobs.build.outputs.file-name }}
+      file-sha256:
+        value: ${{ jobs.build.outputs.file-sha256 }}
+      source-sha:
+        value: ${{ jobs.build.outputs.source-sha }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build apk
+    # YOUR runner: the build runs on your own Android runner. Replace runs-on with your runner's
+    # labels (and set the same labels as `runner:` in dispatch-android.yml, where Relay's validate
+    # job uses them too). Relay provides no Android runner; only its report jobs are GitHub-hosted.
+    runs-on: [self-hosted, linux, android]
+    defaults:
+      run:
+        shell: bash
+    container:
+      image: ${{ vars.ANDROID_BUILDER_IMAGE || 'reactnativecommunity/react-native-android:v20.1' }}
+      volumes:
+        - /opt/cache/gradle:/root/.gradle
+        - /opt/cache/pnpm-store:/pnpm-store
+
+    outputs:
+      artifact-name: ${{ inputs.artifactName }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      file-name: app-release.apk
+      file-sha256: ${{ steps.digest.outputs.sha256 }}
+      source-sha: ${{ steps.source.outputs.sha }}
+
+    env:
+      EXPO_NO_DOTENV: '1'
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      EXPO_PUBLIC_API_URL: ${{ inputs.apiUrl }}
+      # Required: ClerkProvider throws at launch without it (repository variable).
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+      BUILD_SHA: ${{ inputs.sha }}
+
+    steps:
+      - name: Check inputs
+        run: |
+          [[ "$BUILD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a 40-character lowercase hex commit"; exit 1; }
+          [ -n "$EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY" ] || { echo "::error::set the repository variable EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY"; exit 1; }
+
+      - name: Checkout the requested commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+
+      # The container runs as root over a runner-owned checkout; git rejects that without this.
+      - name: Confirm the checked-out commit
+        id: source
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          head=$(git rev-parse HEAD)
+          [ "$head" = "$BUILD_SHA" ] || { echo "::error::HEAD ${head} is not the requested sha ${BUILD_SHA}"; exit 1; }
+          echo "sha=${head}" >> "$GITHUB_OUTPUT"
+
+      - name: Enable E2E sign-in environment
+        if: ${{ inputs.e2eSignIn }}
+        run: echo 'EXPO_PUBLIC_E2E_SIGN_IN=true' >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare --activate
+          pnpm install --frozen-lockfile --store-dir /pnpm-store
+
+      - name: Expo prebuild (development, Android only)
+        env:
+          EXPO_PUBLIC_APP_ENV: development
+          STRICT_ENV_VALIDATION: '1'
+        run: pnpm expo prebuild --platform android --no-install
+
+      # Debug-signed release APK: fine for sideloaded test builds.
+      - name: Build release apk
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: SHA-256 of the APK
+        id: digest
+        run: |
+          set -euo pipefail
+          f=android/app/build/outputs/apk/release/app-release.apk
+          [ -s "$f" ] || { echo "::error::build output not found at ${f}"; exit 1; }
+          echo "sha256=$(sha256sum "$f" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload apk artifact
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ inputs.artifactName }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

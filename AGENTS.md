@@ -164,7 +164,7 @@ rollback. Read it before proposing, not after approval.
 
 ## Relay test environments
 
-Today only pvai-mobile can get APKs from Relay. A new mobile app needs a small Relay change first
-(its own build-report identity, and Relay accepting it): ask the Relay owners. Then read
+Any PRIVATE app made from this template can get APKs from Relay with Relay's shared reporter
+identity; no Relay code change per app. This public template itself does not build on Relay. Read
 [docs/relay.md](docs/relay.md) and use the company Skill "Onboard Repository on Relay"
 (`onboard-repository-on-relay`). iOS is not on Relay.
