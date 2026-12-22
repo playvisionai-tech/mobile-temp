@@ -42,7 +42,7 @@ on:
         required: true
         type: string
       e2eSignIn:
-        description: Explicitly enable the guarded development sign-in screen
+        description: Sets EXPO_PUBLIC_E2E_SIGN_IN for apps that implement a guarded development sign-in screen (the template does not)
         required: false
         type: boolean
         default: false

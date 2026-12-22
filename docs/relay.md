@@ -45,5 +45,6 @@ The build never gets `id-token`; only Relay's report job does.
    GitHub-hosted minutes for Relay's report job.
 5. The org Actions policy allows `playvisionai-tech/relay` workflows (org admin).
 6. Optional Slack post: secret `SLACK_BOT_TOKEN` and variable `SLACK_BUILDS_CHANNEL` in the app repo.
+7. Required: repository variable `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`; the sample build stops without it.
 
 No Terraform, Helm or Relay code change is needed per app.
