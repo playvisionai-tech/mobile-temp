@@ -81,7 +81,7 @@ jobs:
       apiUrl: ${{ inputs.apiUrl }}
       e2eSignIn: ${{ inputs.e2eSignIn }}
       artifactName: relay-apk-${{ inputs.buildRecordId }}
-    secrets: inherit
+    # No secrets passed: the build reads its signing secrets from its own environment, if any.
 
   # always(): a failed or skipped build must still be reported.
   report:
