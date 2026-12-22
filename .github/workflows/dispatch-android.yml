@@ -69,8 +69,9 @@ jobs:
       buildRecordId: ${{ inputs.buildRecordId }}
       apiUrl: ${{ inputs.apiUrl }}
       # YOUR runner: replace with your own runner labels as a JSON array, the same runner as
-      # runs-on in android-build.yml, e.g. '["self-hosted","linux","android"]'. Relay's jobs run on
-      # GitHub-hosted machines. This placeholder is not JSON, so a run fails at once until it is set.
+      # runs-on in android-build.yml, e.g. '["self-hosted","linux","android"]'. Relay's validate job
+      # runs on it too; only Relay's report jobs run on GitHub-hosted machines. This placeholder is
+      # not JSON, so a run fails at once until it is set.
       runner: 'SET-ME your runner labels as a JSON array'
 
   # The commit being built never runs with id-token permission.

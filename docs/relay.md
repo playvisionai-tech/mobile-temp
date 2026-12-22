@@ -14,8 +14,9 @@ Relay builds one APK per test environment, with that environment's backend URL b
 
 ## The files
 
-- `.github/workflows/dispatch-android.yml`: the Relay entry point. Keep it as it is: Relay looks
-  for this exact path and its `relay-build <buildRecordId>` run name. It calls Relay's
+- `.github/workflows/dispatch-android.yml`: the Relay entry point. Keep the workflow path and run
+  name (Relay looks for this exact path and its `relay-build <buildRecordId>` run name), and set
+  `validate.with.runner` to your runner's labels. It calls Relay's
   `android-validate.yml`, then your build, then Relay's `android-report.yml`.
 - `.github/workflows/android-build.yml`: your build (sample here). It must meet the build contract.
 - `.relay/environment.yaml`: artifact-only; replace `my-backend` with your backend's Relay name.
@@ -41,9 +42,10 @@ The build never gets `id-token`; only Relay's report job does.
    `artifact:` repo.
 3. Relay owners add the repo to Relay's GitHub tokens (dispatch, verification and reading
    `.relay/environment.yaml`: actions write + contents read; VM clone: contents read).
-4. The build runs on YOUR runner: replace `runs-on` in `android-build.yml` with your own runner
-   label, and set the same labels as `runner:` (a JSON array) in `dispatch-android.yml`. Relay's jobs
-   run on GitHub-hosted machines, so the repo also needs GitHub-hosted minutes.
+4. Your build and Relay's validate job run on YOUR runner: replace `runs-on` in `android-build.yml`
+   with your own runner label, and set the same labels as `runner:` (a JSON array) in
+   `dispatch-android.yml`. Only Relay's report jobs (`android-report.yml`) run on GitHub-hosted
+   machines, so the repo also needs GitHub-hosted minutes.
 5. The org Actions policy allows `playvisionai-tech/relay` workflows (org admin).
 6. Optional Slack post: secret `SLACK_BOT_TOKEN` and variable `SLACK_BUILDS_CHANNEL` in the app repo.
 7. Required: repository variable `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`; the sample build stops without it.
