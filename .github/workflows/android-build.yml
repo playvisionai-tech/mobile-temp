@@ -68,7 +68,7 @@ jobs:
       EXPO_NO_DOTENV: '1'
       COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
       EXPO_PUBLIC_API_URL: ${{ inputs.apiUrl }}
-      # Optional app config from repository variables; env.ts accepts it empty.
+      # Required: ClerkProvider throws at launch without it (repository variable).
       EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY }}
       BUILD_SHA: ${{ inputs.sha }}
 
@@ -76,6 +76,7 @@ jobs:
       - name: Check inputs
         run: |
           [[ "$BUILD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a 40-character lowercase hex commit"; exit 1; }
+          [ -n "$EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY" ] || { echo "::error::set the repository variable EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY"; exit 1; }
 
       - name: Checkout the requested commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

@@ -39,8 +39,8 @@ The build never gets `id-token`; only Relay's report job does.
    (Any private app in playvisionai-tech that meets the build contract works too.)
 2. Relay owners add a registry row for the repo: its GitHub repo id, default branch and the
    `artifact:` repo.
-3. Relay owners add the repo to Relay's GitHub tokens (dispatch/verification: actions write;
-   VM clone: contents read).
+3. Relay owners add the repo to Relay's GitHub tokens (dispatch, verification and reading
+   `.relay/environment.yaml`: actions write + contents read; VM clone: contents read).
 4. The repo can use an Android self-hosted runner (labels `self-hosted, linux, android`), and has
    GitHub-hosted minutes for Relay's report job.
 5. The org Actions policy allows `playvisionai-tech/relay` workflows (org admin).
